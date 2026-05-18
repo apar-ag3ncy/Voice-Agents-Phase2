@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Agent V2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+
+<body>
+
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ══ LOGIN OVERLAY ══════════════════════════════════════════════════════ -->
+  <div id="loginOverlay" class="modal-overlay">
+    <div class="modal-card" style="max-width:350px; text-align:center;">
+      <div class="logo-icon" style="font-size:3rem; margin-bottom:1rem;">🔐</div>
+      <h2>Client Access</h2>
+      <p style="color:var(--muted); margin:1rem 0;">Enter your client code to access your agents.</p>
+      <input type="password" id="loginCode" placeholder="Enter Client Code" style="width:100%; text-align:center; padding:12px; border-radius:12px; background:var(--bg); border:1px solid var(--border); color:white; margin-bottom:1.5rem;">
+      <button class="btn-create" onclick="clientLogin()">Enter Dashboard →</button>
+      <p id="loginError" style="color:var(--red); font-size:12px; margin-top:1rem;"></p>
+    </div>
+  </div>
+
+  <!-- ══ SETUP SCREEN ════════════════════════════════════════════════════════ -->
+  <div id="setupScreen" class="setup-screen">
+    <div class="setup-card">
+
+      <div class="setup-header">
+        <div class="setup-logo">🎙 Voice Agent</div>
+        <p class="setup-subtitle">Configure your agent before starting</p>
+      </div>
+
+      <!-- Saved agents gallery -->
+      <div id="savedAgentsSection" class="saved-section hidden">
+        <div class="saved-title">My Agents</div>
+        <div id="agentGallery" class="agent-gallery"></div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tab-bar">
+        <button class="tab active" id="tabQuick" onclick="switchTab('quick')">⚡ Quick Setup</button>
+        <button class="tab" id="tabPrompt" onclick="switchTab('prompt')">✏️ Custom Prompt</button>
+      </div>
+
+      <!-- Quick Setup -->
+      <div id="panelQuick" class="tab-panel active">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Agent Name <span class="req">*</span></label>
+            <input id="agentName" type="text" placeholder="e.g. Aria" />
+          </div>
+          <div class="form-group">
+            <label>Role / Persona <span class="req">*</span></label>
+            <input id="agentPersona" type="text" placeholder="e.g. sales agent" />
+          </div>
+          <div class="form-group">
+            <label>Company Name</label>
+            <input id="agentCompany" type="text" placeholder="e.g. VoiceAI Solutions" />
+          </div>
+          <div class="form-group">
+            <label>Location</label>
+            <input id="agentLocation" type="text" placeholder="e.g. Bangalore, India" />
+          </div>
+          <div class="form-group span-2">
+            <label>Product / Offer</label>
+            <input id="agentOffer" type="text" placeholder="e.g. AI calling platform starting ₹15,000/month" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Prompt -->
+      <div id="panelPrompt" class="tab-panel">
+        <div class="form-group">
+          <label>Full System Prompt</label>
+          <textarea id="agentCustomPrompt" rows="7"
+            placeholder="You are Aria, a professional sales agent for VoiceAI…"></textarea>
+        </div>
+      </div>
+
+      <!-- File upload -->
+      <div class="upload-section" id="setupDropZone">
+        <div class="upload-icon">📄</div>
+        <p class="upload-text">Drag &amp; drop knowledge files here<br>or <label class="upload-link"
+            for="setupFileInput">browse</label></p>
+        <p class="upload-hint">Supports .txt · .pdf · .docx</p>
+        <input type="file" id="setupFileInput" accept=".txt,.pdf,.docx,.doc" multiple style="display:none" />
+        <div id="setupFileTags" class="file-tags"></div>
+      </div>
+
+      <button class="btn-create" id="createAgentBtn" onclick="createAgent()">Create Agent →</button>
+      <p class="setup-error" id="setupError"></p>
+    </div>
+  </div>
+
+  <!-- ══ MAIN APP ════════════════════════════════════════════════════════════ -->
+  <div id="mainApp" class="app hidden">
+
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">🎙</span>
+        <span class="logo-text" id="headerAgentName">Voice Agent</span>
+        <span class="badge">V2</span>
+      </div>
+      <div class="header-right">
+        <div class="status-pill">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting…</span>
+        </div>
+        <button class="btn-ghost" id="downloadBtn" title="Download conversation">⬇ Export</button>
+        <button class="btn-ghost" id="resetBtn">↺ Reset</button>
+        <button class="btn-ghost" id="reconfigBtn">⚙ Agents</button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <main class="main">
+
+        <!-- Barge-in hint banner -->
+        <div id="bargeHint" class="barge-hint hidden">
+          💬 Just speak to interrupt the agent
+        </div>
+
+        <section class="mic-section">
+          <div class="visualizer-ring">
+            <canvas id="visualizer" width="220" height="220"></canvas>
+            <button class="mic-btn" id="micBtn">
+              <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="2" width="6" height="13" rx="3" />
+                <path d="M5 10a7 7 0 0 0 14 0" />
+                <line x1="12" y1="19" x2="12" y2="23" />
+                <line x1="8" y1="23" x2="16" y2="23" />
+              </svg>
+              <div class="mic-label" id="micLabel">Click to Activate</div>
+            </button>
+          </div>
+          <p class="mic-hint" id="micHint">Click the mic and start speaking.</p>
+          
+          <div class="chat-input-wrapper">
+            <input type="text" id="chatInput" placeholder="Or type a message to save costs..." class="chat-input" />
+            <button id="chatSendBtn" class="chat-send-btn">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="conversation" id="conversation">
+          <div class="conv-placeholder" id="convPlaceholder">
+            <span>Your conversation will appear here</span>
+          </div>
+        </section>
+      </main>
+
+      <aside class="sidebar">
+        <!-- Cost -->
+        <div class="panel">
+          <div class="panel-title">💰 Cost Analytics</div>
+          <div class="cost-grid">
+            <div class="cost-item">
+              <span class="cost-label">STT</span>
+              <span class="cost-provider" id="costSttProvider">—</span>
+              <span class="cost-value" id="costStt">$0.00000</span>
+            </div>
+            <div class="cost-item">
+              <span class="cost-label">LLM</span>
+              <span class="cost-tokens" id="costLlmTokens">—</span>
+              <span class="cost-value" id="costLlm">$0.00000</span>
+            </div>
+            <div class="cost-item">
+              <span class="cost-label">TTS</span>
+              <span class="cost-chars" id="costTtsChars">—</span>
+              <span class="cost-value" id="costTts">$0.00000</span>
+            </div>
+            <div class="cost-divider"></div>
+            <div class="cost-item cost-turn">
+              <span class="cost-label">This turn</span>
+              <span class="cost-value highlight" id="costTurnTotal">$0.00000</span>
+            </div>
+            <div class="cost-item cost-session">
+              <span class="cost-label">Session total</span>
+              <span class="cost-value highlight-green" id="costSessionTotal">$0.00000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Knowledge -->
+        <div class="panel">
+          <div class="panel-title">🧠 Knowledge Base</div>
+          <div class="mini-drop" id="mainDropZone">
+            <span>Drop file or </span>
+            <label class="upload-link" for="mainFileInput">browse</label>
+            <input type="file" id="mainFileInput" accept=".txt,.pdf,.docx,.doc" multiple style="display:none" />
+          </div>
+          <div id="uploadToast" class="upload-toast hidden"></div>
+          <div id="sourceList" class="source-list">
+            <div class="source-empty">No documents indexed yet</div>
+          </div>
+        </div>
+
+        <!-- Twilio Phone -->
+        <div class="panel">
+          <div class="panel-title">📞 Twilio Phone</div>
+          <div id="twilioStatus" class="twilio-status">
+            <div class="twilio-badge-row">
+              <span class="twilio-badge" id="twilioBadge">Checking…</span>
+              <span class="twilio-phone" id="twilioPhone">—</span>
+            </div>
+            <div class="twilio-info" id="twilioWebhook" title="Webhook URL"></div>
+          </div>
+          <div class="twilio-dial">
+            <select id="dialCountryCode" class="dial-cc">
+              <option value="+1">🇺🇸 +1</option>
+              <option value="+91">🇮🇳 +91</option>
+              <option value="+44">🇬🇧 +44</option>
+            </select>
+            <input id="dialInput" type="tel" placeholder="Phone number" class="dial-input" />
+            <button id="dialBtn" class="btn-dial" onclick="dialNumber()">Call</button>
+          </div>
+          <div id="dialResult" class="dial-result hidden"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+
+  <!-- ══ SUPPORT CHAT ══════════════════════════════════════════════════════ -->
+  <div id="supportBtn" class="support-bubble" onclick="toggleSupport()">💬 Support</div>
+  <div id="supportPanel" class="support-panel hidden">
+    <div class="support-header">
+      <span>Chat with Admin</span>
+      <span style="cursor:pointer" onclick="toggleSupport()">✕</span>
+    </div>
+    <div id="supportMsgs" class="support-msgs"></div>
+    <div class="support-input">
+      <input type="text" id="supportInput" placeholder="Request files/changes...">
+      <button onclick="sendSupportMessage()">➤</button>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,16 @@
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-dotenv>=1.0.0
+requests>=2.31.0
+numpy>=1.24.0
+
+# RAG
+chromadb>=0.4.0
+sentence-transformers>=2.2.0
+
+# Audio (optional — only needed for CLI mode)
+pyaudio
+soundfile
+
+# Twilio phone integration
+twilio>=9.0.0

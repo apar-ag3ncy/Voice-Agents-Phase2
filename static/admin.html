@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Agent Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/app.css">
+    <style>
+        :root { --primary: #7c6aff; --bg: #0a0a0c; --surface: #141418; --border: #24242c; }
+        body { background: var(--bg); display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 240px; border-right: 1px solid var(--border); padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+        .main { flex: 1; overflow-y: auto; padding: 2rem; }
+        .nav-item { padding: 0.75rem 1rem; border-radius: 8px; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+        .nav-item:hover { background: rgba(255,255,255,0.05); }
+        .nav-item.active { background: var(--primary); color: white; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th { text-align: left; font-size: 12px; color: var(--muted); padding-bottom: 1rem; text-transform: uppercase; }
+        td { padding: 1rem 0; border-top: 1px solid var(--border); font-size: 14px; }
+        .badge { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+        .badge-silver { background: #94a3b8; }
+        .badge-gold { background: #fbbf24; color: #000; }
+        .badge-diamond { background: #38bdf8; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .chat-split { display: grid; grid-template-columns: 300px 1fr; gap: 1rem; height: 600px; }
+        .chat-list { border: 1px solid var(--border); border-radius: 8px; overflow-y: auto; }
+        .chat-user { padding: 1rem; border-bottom: 1px solid var(--border); cursor: pointer; }
+        .chat-user:hover { background: rgba(255,255,255,0.03); }
+        .chat-user.active { background: rgba(124, 106, 255, 0.1); border-left: 3px solid var(--primary); }
+        .msg-box { border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; height: 100%; }
+        .msgs { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+        .msg { max-width: 80%; padding: 0.75rem 1rem; border-radius: 12px; font-size: 14px; }
+        .msg-admin { background: var(--primary); align-self: flex-end; }
+        .msg-client { background: var(--border); align-self: flex-start; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo-text" style="font-size: 1.25rem; margin-bottom: 2rem;">🎙 Admin Panel</div>
+        <div class="nav-item active" onclick="showTab('clients')">👥 Clients</div>
+        <div class="nav-item" onclick="showTab('chats')">💬 Support Chats</div>
+    </div>
+
+    <div class="main">
+        <!-- CLIENTS TAB -->
+        <div id="tab-clients" class="tab-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <h2>Clients & Packages</h2>
+                <button class="btn-create" onclick="openNewClientModal()" style="padding: 10px 20px;">+ Add Client</button>
+            </div>
+            
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Username</th>
+                            <th>Package</th>
+                            <th>Agents</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clientTableBody">
+                        <!-- Filled by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- CHATS TAB -->
+        <div id="tab-chats" class="tab-content hidden">
+            <h2 style="margin-bottom: 2rem;">Support Interactions</h2>
+            <div class="chat-split card">
+                <div class="chat-list" id="chatList">
+                    <!-- Filled by JS -->
+                </div>
+                <div class="msg-box">
+                    <div id="chatHeader" style="padding: 1rem; border-bottom: 1px solid var(--border); font-weight: 700;">Select a client</div>
+                    <div class="msgs" id="chatMsgs"></div>
+                    <div style="padding: 1rem; border-top: 1px solid var(--border); display: flex; gap: 0.5rem;">
+                        <input type="text" id="adminChatInput" placeholder="Type response..." style="flex:1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; color: white;">
+                        <button class="btn-primary" onclick="sendAdminMessage()" style="padding: 8px 16px; border-radius: 8px;">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CLIENT MODAL -->
+    <div id="modalOverlay" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h3 id="modalTitle">Add New Client</h3>
+            <div class="form-grid" style="margin-top: 1rem;">
+                <div class="form-group">
+                    <label>Client Code (User ID)</label>
+                    <input type="text" id="newUserId" placeholder="e.g. CLI001">
+                </div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="newUserName" placeholder="e.g. John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Package</label>
+                    <select id="newUserPackage" style="background:var(--bg); color:white; border:1px solid var(--border); padding:8px; border-radius:8px;">
+                        <option value="silver">Silver (1 Agent)</option>
+                        <option value="gold">Gold (2 Agents)</option>
+                        <option value="diamond">Diamond (4 Agents)</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                <button class="btn-primary" onclick="saveClient()">Save Client</button>
+                <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AGENT MODAL -->
+    <div id="agentModalOverlay" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 600px;">
+            <h3 id="agentModalTitle">Configure Agent</h3>
+            <input type="hidden" id="editAgentId">
+            <input type="hidden" id="editAgentUserId">
+            <div class="form-grid" style="margin-top: 1rem;">
+                <div class="form-group">
+                    <label>Agent Name</label>
+                    <input type="text" id="editAgentName">
+                </div>
+                <div class="form-group">
+                    <label>Persona</label>
+                    <input type="text" id="editAgentPersona">
+                </div>
+                <div class="form-group span-2">
+                    <label>Voice ID (Cartesia EN)</label>
+                    <input type="text" id="editAgentVoice" placeholder="e.g. 794f9389-3991-4978-a367-664be2919300">
+                </div>
+                <div class="form-group span-2">
+                    <label>Hindi Voice ID (Cartesia HI)</label>
+                    <input type="text" id="editAgentVoiceHi" placeholder="e.g. e0829871-3319-4598-a143-7f7cd4af3cc0">
+                </div>
+                <div class="form-group span-2">
+                    <label>System Prompt Override</label>
+                    <textarea id="editAgentPrompt" rows="5" style="width:100%; background:var(--bg); color:white; border:1px solid var(--border); border-radius:8px; padding:10px;"></textarea>
+                </div>
+            </div>
+            <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                <button class="btn-primary" onclick="saveAgent()">Save Changes</button>
+                <button class="btn-secondary" onclick="closeAgentModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AGENT LIST MODAL -->
+    <div id="agentListOverlay" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 700px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3>User Agents</h3>
+                <button class="btn-secondary" onclick="closeAgentList()">✕</button>
+            </div>
+            <div id="agentListContent" style="margin-top: 1rem;">
+                <!-- Filled by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/admin.js"></script>
+</body>
+</html>
